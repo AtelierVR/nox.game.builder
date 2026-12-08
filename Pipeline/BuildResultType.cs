@@ -7,6 +7,7 @@ namespace Nox.GameBuilder.Pipeline {
 		EditorPlaying,
 		UnsupportedTarget,
 		InvalidTarget,
+		IncompatibleTarget,
 		Failed
 	}
 }

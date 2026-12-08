@@ -6,8 +6,8 @@ using System.Linq;
 using Nox.CCK.Mods;
 using Nox.CCK.Utils;
 using Nox.GameBuilder.Pipeline.Utils;
+using Nox.ModLoader.Typing;
 using UnityEditor;
-using UnityEngine;
 using Logger = Nox.CCK.Utils.Logger;
 
 namespace Nox.GameBuilder.Pipeline {
@@ -24,6 +24,13 @@ namespace Nox.GameBuilder.Pipeline {
 			for (int i = 0; i < mod.Length; i++) {
 				var buildname   = mod[i].Metadata.Id;
 				var assetfolder = mod[i].GetData<string>("assets");
+
+				if (!mod[i].Metadata.IsCompatible(target)) {
+					Logger.LogWarning(
+						$"Skipping asset bundles of {buildname} for {target.GetPlatformName()}: "
+						+ mod[i].Metadata.IncompatibilityReason(target));
+					continue;
+				}
 
 				if (!Directory.Exists(assetfolder)) continue;
 

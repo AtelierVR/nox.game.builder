@@ -5,8 +5,8 @@ using System.Linq;
 using Cysharp.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Nox.CCK.Mods;
-using Nox.CCK.Mods.Metadata;
 using Nox.CCK.Utils;
+using Nox.ModLoader.Typing;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
@@ -103,6 +103,25 @@ namespace Nox.GameBuilder.Pipeline {
 						}
 					);
 
+				// A mod whose constraints exclude the target would ship assemblies the player never loads.
+				var incompatible = data.Mods.Where(m => !m.Metadata.IsCompatible(data.Target)).ToArray();
+				if (incompatible.Length > 0) {
+					foreach (var mod in incompatible)
+						Logger.LogWarning(
+							$"Skipping {mod.Metadata.Id}@{mod.Metadata.Version} for {data.Target.GetPlatformName()}: "
+							+ mod.Metadata.IncompatibilityReason(data.Target));
+
+					data.Mods = data.Mods.Where(m => m.Metadata.IsCompatible(data.Target)).ToArray();
+
+					if (data.Mods.Length == 0)
+						return Finish(
+							new BuildResult {
+								Type    = BuildResultType.IncompatibleTarget,
+								Message = $"No kernel mod supports {data.Target.GetPlatformName()}."
+							}
+						);
+				}
+
 				data.ProgressCallback(0.1f, "Preparing build...");
 				await UniTask.Yield();
 
@@ -147,7 +166,12 @@ namespace Nox.GameBuilder.Pipeline {
 					data.ProgressCallback(0.5f, "Building mods...");
 					await UniTask.Delay(100);
 
-					var outputData = Path.Combine(data.OutputPath, data.BuildName + "_Data", "Nox");
+					// A WebGL build keeps its player data in a "Build/" sub-folder while Application.dataPath is
+					// the page URL, so the game data has to sit next to index.html to be reachable over HTTP.
+					// Every other target reads it from the <BuildName>_Data folder.
+					var outputData = data.Target == Platform.WebGL
+						? Path.Combine(data.OutputPath, "Nox")
+						: Path.Combine(data.OutputPath, data.BuildName + "_Data", "Nox");
 					var gameData   = Path.Combine(outputData, "game_data.json");
 
 					if (!Directory.Exists(outputData))
@@ -223,6 +247,18 @@ namespace Nox.GameBuilder.Pipeline {
 						}.ToString()
 					);
 				}
+
+				data.ProgressCallback(0.98f, "Writing output files...");
+				await UniTask.Yield();
+
+				// A WebGL build is hosted by a static server: the configuration travels with it. Mods then
+				// get the last word, so one can ship its own host configuration or launcher script.
+				if (data.Target == Platform.WebGL) {
+					OutputFiles.FlattenWebGLPlayer(data.OutputPath, data.BuildName);
+					OutputFiles.WriteWebGLHost(data.OutputPath);
+				}
+
+				OutputFiles.Copy(data.Mods, data.Target, data.OutputPath);
 
 				data.ProgressCallback(1f, "Build completed successfully.");
 				return Finish(

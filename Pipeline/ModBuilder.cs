@@ -77,6 +77,23 @@ namespace Nox.GameBuilder.Pipeline {
 					targets.Add((m, (Nox.ModLoader.Typing.ModMetadata)m.Metadata, m.GetData<string>("folder")));
 				}
 
+				// Mods that do not support the target would ship binaries the player can never load.
+				targets.RemoveAll(t => {
+					if (t.meta.IsCompatible(platform))
+						return false;
+
+					Logger.LogWarning(
+						$"Skipping {t.meta.Id}@{t.meta.Version} for {platform.GetPlatformName()}: {t.meta.IncompatibilityReason(platform)}",
+						tag: nameof(ModBuild));
+					return true;
+				});
+
+				if (targets.Count == 0)
+					return Finish(new BuildResult {
+						Type    = BuildResultType.IncompatibleTarget,
+						Message = $"No mod supports {platform.GetPlatformName()}."
+					});
+
 				// ── 1. Build player (to get platform-correct assemblies) ─
 				data.ProgressCallback(0.1f, "Building player...");
 
