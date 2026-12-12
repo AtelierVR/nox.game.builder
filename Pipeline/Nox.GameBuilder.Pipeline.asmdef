@@ -4,8 +4,7 @@
     "references": [
         "Nox.CCK",
         "UniTask",
-        "Nox.ModLoader"
-    ],
+        "Nox.ModLoader"],
     "includePlatforms": [
         "Editor"
     ],

@@ -6,8 +6,7 @@
         "UniTask",
         "Nox.Editor.Panel",
         "Nox.GameBuilder.Pipeline",
-        "Nox.ModLoader"
-    ],
+        "Nox.ModLoader"],
     "includePlatforms": [
         "Editor"
     ],
