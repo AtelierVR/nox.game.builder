@@ -1,6 +1,5 @@
-using System;
 using System.IO;
-using UnityEditor;
+using Nox.CCK.Utils;
 using UnityEngine;
 
 namespace Nox.GameBuilder.Pipeline.Utils {
@@ -12,7 +11,7 @@ namespace Nox.GameBuilder.Pipeline.Utils {
 		/// Normalize a path to use forward slashes and resolve relative segments.
 		/// </summary>
 		public static string Normalize(string path)
-			=> Path.GetFullPath(path).Replace('\\', '/');
+			=> Path.GetFullPath(path).ToForwardSlashes();
 
 		/// <summary>
 		/// Convert a full file-system path to a Unity asset path (e.g. "Packages/..." or "Assets/...").
